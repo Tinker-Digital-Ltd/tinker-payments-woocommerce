@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<ruleset name="Tinker WooCommerce Plugin">
+  <description>WordPress coding standards for Tinker Payments WooCommerce plugin.</description>
+
+  <file>tinker-payments-woocommerce.php</file>
+  <file>includes</file>
+  <file>tests</file>
+
+  <arg value="sp"/>
+  <arg name="extensions" value="php"/>
+
+  <rule ref="WordPress-Core"/>
+  <rule ref="WordPress-Extra"/>
+</ruleset>
