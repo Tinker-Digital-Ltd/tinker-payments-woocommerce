@@ -61,7 +61,7 @@ function tinker_wc_bootstrap() {
 
 	add_filter(
 		'woocommerce_payment_gateways',
-		static function( $methods ) {
+		static function ( $methods ) {
 			$methods[] = 'WC_Gateway_Tinker';
 			return $methods;
 		}

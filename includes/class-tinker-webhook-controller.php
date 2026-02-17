@@ -72,11 +72,23 @@ class Tinker_Webhook_Controller {
 
 		$order = $this->resolve_order( $event );
 		if ( ! $order ) {
-			return new WP_REST_Response( array( 'ok' => true, 'ignored' => true ), 202 );
+			return new WP_REST_Response(
+				array(
+					'ok'      => true,
+					'ignored' => true,
+				),
+				202
+			);
 		}
 
 		if ( $this->is_event_processed( $order, $event_id ) ) {
-			return new WP_REST_Response( array( 'ok' => true, 'duplicate' => true ), 200 );
+			return new WP_REST_Response(
+				array(
+					'ok'        => true,
+					'duplicate' => true,
+				),
+				200
+			);
 		}
 
 		$this->apply_event_to_order( $order, $event );

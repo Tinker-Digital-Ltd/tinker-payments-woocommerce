@@ -109,10 +109,12 @@ class Tinker_Client {
 				return new WP_Error( 'tinker_invalid_initiate_response', 'Missing initiation data in SDK response.' );
 			}
 
+			$initiation_data = $data->toArray();
+
 			return array(
-				'payment_reference' => $data->paymentReference,
+				'payment_reference' => isset( $initiation_data['paymentReference'] ) ? sanitize_text_field( (string) $initiation_data['paymentReference'] ) : '',
 				'status'            => $data->status->value,
-				'authorization_url' => $data->authorizationUrl,
+				'authorization_url' => isset( $initiation_data['authorizationUrl'] ) ? esc_url_raw( (string) $initiation_data['authorizationUrl'] ) : '',
 				'meta'              => $this->extract_api_meta( $sdk->transactions()->getLastMeta() ),
 				'auth_meta'         => $this->extract_api_meta( $sdk->getLastAuthMeta() ),
 			);
@@ -148,6 +150,8 @@ class Tinker_Client {
 				return new WP_Error( 'tinker_invalid_query_response', 'Missing query data in SDK response.' );
 			}
 
+			$query_data = $data->toArray();
+
 			return array(
 				'id'        => $data->id,
 				'reference' => $data->reference,
@@ -155,7 +159,7 @@ class Tinker_Client {
 				'amount'    => $data->amount,
 				'currency'  => $data->currency,
 				'channel'   => $data->channel,
-				'paid_at'   => $data->paidAt,
+				'paid_at'   => isset( $query_data['paid_at'] ) ? sanitize_text_field( (string) $query_data['paid_at'] ) : '',
 				'meta'      => $this->extract_api_meta( $sdk->transactions()->getLastMeta() ),
 				'auth_meta' => $this->extract_api_meta( $sdk->getLastAuthMeta() ),
 			);
@@ -343,16 +347,22 @@ class Tinker_Client {
 		}
 
 		try {
-			$event = $sdk->webhooks()->handle( $payload );
-			$data  = is_object( $event->data ) && method_exists( $event->data, 'toArray' ) ? $event->data->toArray() : array();
+			$event       = $sdk->webhooks()->handle( $payload );
+			$data        = is_object( $event->data ) && method_exists( $event->data, 'toArray' ) ? $event->data->toArray() : array();
+			$raw_payload = is_array( $payload ) ? $payload : json_decode( (string) $payload, true );
+
+			if ( ! is_array( $raw_payload ) ) {
+				$raw_payload = array();
+			}
+
 			return array(
 				'id'        => $event->id,
 				'type'      => $event->type,
 				'source'    => $event->source,
 				'timestamp' => $event->timestamp,
 				'data'      => $data,
-				'raw_data'  => $event->rawData,
-				'raw_meta'  => $event->rawMeta,
+				'raw_data'  => isset( $raw_payload['data'] ) && is_array( $raw_payload['data'] ) ? $raw_payload['data'] : array(),
+				'raw_meta'  => isset( $raw_payload['meta'] ) && is_array( $raw_payload['meta'] ) ? $raw_payload['meta'] : array(),
 				'security'  => array(
 					'signature' => $event->security->signature,
 					'algorithm' => $event->security->algorithm,

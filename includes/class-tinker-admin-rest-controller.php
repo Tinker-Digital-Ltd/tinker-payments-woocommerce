@@ -112,7 +112,7 @@ class Tinker_Admin_REST_Controller {
 	 * @return WP_REST_Response
 	 */
 	public function health_check() {
-		$result = $this->get_client()->health_check();
+		$result = $this->get_client()->list_subscriptions( $plan_id, $external_id );
 		return $this->response_from_result( $result );
 	}
 
@@ -170,9 +170,9 @@ class Tinker_Admin_REST_Controller {
 	 * @return WP_REST_Response
 	 */
 	public function list_subscriptions( WP_REST_Request $request ) {
-		$plan_id      = $request->get_param( 'plan_id' );
-		$external_id  = $request->get_param( 'external_customer_id' );
-		$result       = $this->get_client()->list_subscriptions( $plan_id, $external_id );
+			$plan_id     = $request->get_param( 'plan_id' );
+			$external_id = $request->get_param( 'external_customer_id' );
+			$result      = $this->get_client()->list_subscriptions( $plan_id, $external_id );
 		return $this->response_from_result( $result );
 	}
 

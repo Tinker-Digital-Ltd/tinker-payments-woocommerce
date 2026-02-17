@@ -125,6 +125,10 @@ class WC_Gateway_Tinker extends WC_Payment_Gateway {
 			return false;
 		}
 
+		if ( ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'woocommerce-settings' ) ) {
+			return false;
+		}
+
 		$clean_keys = array( 'enabled', 'title', 'description', 'environment', 'gateway', 'public_key', 'secret_key', 'webhook_secret', 'debug' );
 		foreach ( $clean_keys as $field ) {
 			$posted_key = $this->plugin_id . $this->id . '_' . $field;

@@ -6,9 +6,19 @@
   <file>includes</file>
   <file>tests</file>
 
+  <exclude-pattern>tests/bootstrap.php</exclude-pattern>
+
   <arg value="sp"/>
   <arg name="extensions" value="php"/>
 
   <rule ref="WordPress-Core"/>
   <rule ref="WordPress-Extra"/>
+
+  <rule ref="WordPress.WP.Capabilities">
+    <properties>
+      <property name="custom_capabilities" type="array">
+        <element value="manage_woocommerce"/>
+      </property>
+    </properties>
+  </rule>
 </ruleset>
