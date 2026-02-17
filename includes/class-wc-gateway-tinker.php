@@ -22,6 +22,41 @@ class WC_Gateway_Tinker extends WC_Payment_Gateway {
 	protected $logger;
 
 	/**
+	 * Selected API environment.
+	 *
+	 * @var string
+	 */
+	protected $environment;
+
+	/**
+	 * Configured public key.
+	 *
+	 * @var string
+	 */
+	protected $public_key;
+
+	/**
+	 * Configured secret key.
+	 *
+	 * @var string
+	 */
+	protected $secret_key;
+
+	/**
+	 * Selected transaction gateway.
+	 *
+	 * @var string
+	 */
+	protected $gateway;
+
+	/**
+	 * Debug logging flag.
+	 *
+	 * @var string
+	 */
+	protected $debug;
+
+	/**
 	 * Constructor.
 	 */
 	public function __construct() {
@@ -45,7 +80,16 @@ class WC_Gateway_Tinker extends WC_Payment_Gateway {
 		$this->debug       = $this->get_option( 'debug', 'no' );
 		$this->logger      = new Tinker_Logger();
 
-		add_action( 'woocommerce_update_options_payment_gateways_' . $this->id, array( $this, 'process_admin_options' ) );
+		add_action( 'woocommerce_update_options_payment_gateways_' . $this->id, array( $this, 'update_gateway_settings' ) );
+	}
+
+	/**
+	 * Action callback wrapper for settings save.
+	 *
+	 * @return void
+	 */
+	public function update_gateway_settings() {
+		$this->process_admin_options();
 	}
 
 	/**

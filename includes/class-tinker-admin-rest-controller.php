@@ -112,7 +112,7 @@ class Tinker_Admin_REST_Controller {
 	 * @return WP_REST_Response
 	 */
 	public function health_check() {
-		$result = $this->get_client()->list_subscriptions( $plan_id, $external_id );
+			$result = $this->get_client()->health_check();
 		return $this->response_from_result( $result );
 	}
 
