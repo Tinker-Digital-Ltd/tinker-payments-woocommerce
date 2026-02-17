@@ -2,7 +2,7 @@
 
 use PHPUnit\Framework\TestCase;
 
-final class Tinker_Client_Test extends TestCase {
+final class TinkerClientTest extends TestCase {
 	public function test_normalize_gateway_accepts_supported_values(): void {
 		$logger = new Tinker_Logger();
 		$client = new Tinker_Client( 'sandbox', 'pk', 'sk', $logger );
