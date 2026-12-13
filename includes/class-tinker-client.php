@@ -43,14 +43,23 @@ class Tinker_Client {
 	protected $logger;
 
 	/**
+	 * SDK instance override.
+	 *
+	 * @var \Tinker\TinkerPayments|null
+	 */
+	protected $sdk;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param string        $environment Environment.
-	 * @param string        $public_key  Public key.
-	 * @param string        $secret_key  Secret key.
-	 * @param Tinker_Logger $logger      Logger.
+	 * @param string                      $environment Environment.
+	 * @param string                      $public_key  Public key.
+	 * @param string                      $secret_key  Secret key.
+	 * @param Tinker_Logger               $logger      Logger.
+	 * @param \Tinker\TinkerPayments|null $sdk         Optional SDK instance.
 	 */
-	public function __construct( $environment, $public_key, $secret_key, Tinker_Logger $logger ) {
+	public function __construct( $environment, $public_key, $secret_key, Tinker_Logger $logger, $sdk = null ) {
+		$this->sdk         = $sdk;
 		$this->environment = ( 'live' === $environment ) ? 'live' : 'sandbox';
 		$this->public_key  = (string) $public_key;
 		$this->secret_key  = (string) $secret_key;
@@ -113,7 +122,7 @@ class Tinker_Client {
 
 			return array(
 				'payment_reference' => isset( $initiation_data['paymentReference'] ) ? sanitize_text_field( (string) $initiation_data['paymentReference'] ) : '',
-				'status'            => $data->status->value,
+				'status'            => \Tinker\Enum\PaymentStatus::text( $data->status ),
 				'authorization_url' => isset( $initiation_data['authorizationUrl'] ) ? esc_url_raw( (string) $initiation_data['authorizationUrl'] ) : '',
 				'meta'              => $this->extract_api_meta( $sdk->transactions()->getLastMeta() ),
 				'auth_meta'         => $this->extract_api_meta( $sdk->getLastAuthMeta() ),
@@ -155,7 +164,7 @@ class Tinker_Client {
 			return array(
 				'id'        => $data->id,
 				'reference' => $data->reference,
-				'status'    => $data->status->value,
+				'status'    => \Tinker\Enum\PaymentStatus::text( $data->status ),
 				'amount'    => $data->amount,
 				'currency'  => $data->currency,
 				'channel'   => $data->channel,
@@ -166,6 +175,42 @@ class Tinker_Client {
 		} catch ( \Throwable $e ) {
 			$this->logger->error( 'Tinker query payment failed: ' . $e->getMessage() );
 			return new WP_Error( 'tinker_query_failed', 'Failed to query payment in Tinker.' );
+		}
+	}
+
+	/**
+	 * Refund a payment.
+	 *
+	 * @param string     $payment_id      Tinker payment ID.
+	 * @param float|null $amount          Amount, or null for the full remaining amount.
+	 * @param string     $reason          Reason.
+	 * @param string     $idempotency_key Key reused when retrying the same refund.
+	 * @return array|WP_Error
+	 */
+	public function refund_payment( $payment_id, $amount, $reason, $idempotency_key ) {
+		$sdk = $this->build_sdk();
+		if ( is_wp_error( $sdk ) ) {
+			return $sdk;
+		}
+
+		try {
+			$result = $sdk->transactions()->refund(
+				sanitize_text_field( (string) $payment_id ),
+				new \Tinker\Model\DTO\RefundRequest(
+					'' !== $reason ? sanitize_text_field( (string) $reason ) : 'requested_by_customer',
+					null !== $amount ? (float) $amount : null
+				),
+				(string) $idempotency_key
+			);
+
+			return array(
+				'id'       => $result->refund->getId(),
+				'status'   => $result->refund->getStatus(),
+				'replayed' => $result->replayed,
+			);
+		} catch ( \Throwable $e ) {
+			$this->logger->error( 'Tinker refund failed: ' . $e->getMessage() );
+			return new WP_Error( 'tinker_refund_failed', 'Failed to refund payment with Tinker.' );
 		}
 	}
 
@@ -420,6 +465,10 @@ class Tinker_Client {
 	 * @return \Tinker\TinkerPayments|WP_Error
 	 */
 	protected function build_sdk() {
+		if ( null !== $this->sdk ) {
+			return $this->sdk;
+		}
+
 		if ( ! class_exists( '\\Tinker\\TinkerPayments' ) ) {
 			return new WP_Error( 'tinker_sdk_missing', 'Tinker SDK is not installed. Run composer install.' );
 		}
@@ -428,7 +477,7 @@ class Tinker_Client {
 			return new WP_Error( 'tinker_missing_keys', 'Missing Tinker API keys.' );
 		}
 
-		$base_url = ( 'live' === $this->environment ) ? 'https://api.tinkerpayments.com/v1' : 'https://sandbox-api.tinkerpayments.com/v1';
+		$base_url = apply_filters( 'tinker_api_base_url', ( 'live' === $this->environment ) ? 'https://api.tinkerpayments.com/v1' : 'https://sandbox-api.tinkerpayments.com/v1', $this->environment );
 		return new \Tinker\TinkerPayments(
 			$this->public_key,
 			$this->secret_key,

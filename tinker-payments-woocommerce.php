@@ -3,7 +3,7 @@
  * Plugin Name: Tinker Payments for WooCommerce
  * Plugin URI:  https://tinkerpayments.com/
  * Description: Accept payments via Tinker Payments in WooCommerce.
- * Version:     0.2.0
+ * Version:     0.3.0
  * Author:      Tinker
  * Author URI:  https://tinkerpayments.com/
  * License:     GPL-2.0-or-later
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'TINKER_WC_VERSION', '0.2.0' );
+define( 'TINKER_WC_VERSION', '0.3.0' );
 define( 'TINKER_WC_PLUGIN_FILE', __FILE__ );
 define( 'TINKER_WC_PLUGIN_PATH', plugin_dir_path( __FILE__ ) );
 define( 'TINKER_WC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -32,7 +32,6 @@ require_once TINKER_WC_PLUGIN_PATH . 'includes/class-tinker-logger.php';
 require_once TINKER_WC_PLUGIN_PATH . 'includes/class-tinker-client.php';
 require_once TINKER_WC_PLUGIN_PATH . 'includes/class-tinker-webhook-controller.php';
 require_once TINKER_WC_PLUGIN_PATH . 'includes/class-tinker-admin-rest-controller.php';
-require_once TINKER_WC_PLUGIN_PATH . 'includes/class-wc-gateway-tinker.php';
 
 /**
  * Admin warning if SDK is missing.
@@ -54,6 +53,8 @@ function tinker_wc_bootstrap() {
 	if ( ! class_exists( 'WooCommerce' ) ) {
 		return;
 	}
+
+	require_once TINKER_WC_PLUGIN_PATH . 'includes/class-wc-gateway-tinker.php';
 
 	if ( is_admin() && ! class_exists( '\\Tinker\\TinkerPayments' ) ) {
 		add_action( 'admin_notices', 'tinker_wc_maybe_warn_sdk_missing' );
