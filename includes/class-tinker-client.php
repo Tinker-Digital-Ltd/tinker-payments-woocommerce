@@ -43,14 +43,23 @@ class Tinker_Client {
 	protected $logger;
 
 	/**
+	 * SDK instance override.
+	 *
+	 * @var \Tinker\TinkerPayments|null
+	 */
+	protected $sdk;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param string        $environment Environment.
-	 * @param string        $public_key  Public key.
-	 * @param string        $secret_key  Secret key.
-	 * @param Tinker_Logger $logger      Logger.
+	 * @param string                      $environment Environment.
+	 * @param string                      $public_key  Public key.
+	 * @param string                      $secret_key  Secret key.
+	 * @param Tinker_Logger               $logger      Logger.
+	 * @param \Tinker\TinkerPayments|null $sdk         Optional SDK instance.
 	 */
-	public function __construct( $environment, $public_key, $secret_key, Tinker_Logger $logger ) {
+	public function __construct( $environment, $public_key, $secret_key, Tinker_Logger $logger, $sdk = null ) {
+		$this->sdk         = $sdk;
 		$this->environment = ( 'live' === $environment ) ? 'live' : 'sandbox';
 		$this->public_key  = (string) $public_key;
 		$this->secret_key  = (string) $secret_key;
@@ -456,6 +465,10 @@ class Tinker_Client {
 	 * @return \Tinker\TinkerPayments|WP_Error
 	 */
 	protected function build_sdk() {
+		if ( null !== $this->sdk ) {
+			return $this->sdk;
+		}
+
 		if ( ! class_exists( '\\Tinker\\TinkerPayments' ) ) {
 			return new WP_Error( 'tinker_sdk_missing', 'Tinker SDK is not installed. Run composer install.' );
 		}
@@ -464,7 +477,7 @@ class Tinker_Client {
 			return new WP_Error( 'tinker_missing_keys', 'Missing Tinker API keys.' );
 		}
 
-		$base_url = ( 'live' === $this->environment ) ? 'https://api.tinkerpayments.com/v1' : 'https://sandbox-api.tinkerpayments.com/v1';
+		$base_url = apply_filters( 'tinker_api_base_url', ( 'live' === $this->environment ) ? 'https://api.tinkerpayments.com/v1' : 'https://sandbox-api.tinkerpayments.com/v1', $this->environment );
 		return new \Tinker\TinkerPayments(
 			$this->public_key,
 			$this->secret_key,

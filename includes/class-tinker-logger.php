@@ -64,7 +64,7 @@ class Tinker_Logger {
 			return;
 		}
 
-		$sanitized = preg_replace( '/(secret|key|token|signature)\\s*[:=]\\s*[^\\s]+/i', '$1=[REDACTED]', (string) $message );
+		$sanitized = preg_replace( '/(secret|key|token|signature|credentials|authorization)["\']?\\s*[:=]\\s*["\']?(Bearer\\s+)?[^\\s"\',&]+/i', '$1=[REDACTED]', (string) $message );
 		wc_get_logger()->log( $level, $sanitized, array( 'source' => $this->source ) );
 	}
 }

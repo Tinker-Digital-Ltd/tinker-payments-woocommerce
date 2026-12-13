@@ -32,7 +32,6 @@ require_once TINKER_WC_PLUGIN_PATH . 'includes/class-tinker-logger.php';
 require_once TINKER_WC_PLUGIN_PATH . 'includes/class-tinker-client.php';
 require_once TINKER_WC_PLUGIN_PATH . 'includes/class-tinker-webhook-controller.php';
 require_once TINKER_WC_PLUGIN_PATH . 'includes/class-tinker-admin-rest-controller.php';
-require_once TINKER_WC_PLUGIN_PATH . 'includes/class-wc-gateway-tinker.php';
 
 /**
  * Admin warning if SDK is missing.
@@ -54,6 +53,8 @@ function tinker_wc_bootstrap() {
 	if ( ! class_exists( 'WooCommerce' ) ) {
 		return;
 	}
+
+	require_once TINKER_WC_PLUGIN_PATH . 'includes/class-wc-gateway-tinker.php';
 
 	if ( is_admin() && ! class_exists( '\\Tinker\\TinkerPayments' ) ) {
 		add_action( 'admin_notices', 'tinker_wc_maybe_warn_sdk_missing' );

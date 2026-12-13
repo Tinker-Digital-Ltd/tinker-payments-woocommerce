@@ -71,7 +71,7 @@ class Tinker_Webhook_Controller {
 			return new WP_Error( 'tinker_invalid_payload', 'Invalid webhook payload.', array( 'status' => 400 ) );
 		}
 
-		$verified = $client->verify_webhook_signature( $event, $secret );
+		$verified = $client->verify_webhook_signature( $payload, $secret );
 		if ( is_wp_error( $verified ) || ! $verified ) {
 			return new WP_Error( 'tinker_invalid_signature', 'Invalid webhook signature.', array( 'status' => 401 ) );
 		}
@@ -92,7 +92,14 @@ class Tinker_Webhook_Controller {
 			);
 		}
 
+		$lock = 'tinker_wc_evt_' . md5( $order->get_id() . '|' . $event_id );
+		if ( ! $this->acquire_lock( $lock ) ) {
+			return new WP_Error( 'tinker_event_in_progress', 'Event is being processed.', array( 'status' => 409 ) );
+		}
+
+		$order = wc_get_order( $order->get_id() );
 		if ( $this->is_event_processed( $order, $event_id ) ) {
+			$this->release_lock( $lock );
 			return new WP_REST_Response(
 				array(
 					'ok'        => true,
@@ -104,8 +111,43 @@ class Tinker_Webhook_Controller {
 
 		$this->apply_event_to_order( $order, $event );
 		$this->mark_event_processed( $order, $event_id );
+		$this->release_lock( $lock );
 
 		return new WP_REST_Response( array( 'ok' => true ), 200 );
+	}
+
+	/**
+	 * Take an atomic lock using the unique option_name index.
+	 *
+	 * @param string $name Lock name.
+	 * @return bool
+	 */
+	protected function acquire_lock( $name ) {
+		global $wpdb;
+
+		$sql = $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %d, 'no')", $name, time() ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		if ( $wpdb->query( $sql ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			return true;
+		}
+
+		$taken = (int) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $name ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		if ( $taken > 0 && time() - $taken > 60 ) {
+			$this->release_lock( $name );
+			return (bool) $wpdb->query( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		}
+
+		return false;
+	}
+
+	/**
+	 * Release a lock.
+	 *
+	 * @param string $name Lock name.
+	 */
+	protected function release_lock( $name ) {
+		global $wpdb;
+
+		$wpdb->delete( $wpdb->options, array( 'option_name' => $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	}
 
 	/**
