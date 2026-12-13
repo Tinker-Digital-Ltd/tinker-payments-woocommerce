@@ -30,7 +30,7 @@ Tinker Payments for WooCommerce provides:
 == Changelog ==
 
 = 0.3.0 =
-* Requires Tinker PHP SDK 0.5.
+* Requires Tinker PHP SDK 0.6.
 * Online refunds from the WooCommerce order screen.
 * Handles refunded, expired, blocked and reversed payment webhooks.
 
