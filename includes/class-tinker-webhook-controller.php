@@ -55,6 +55,17 @@ class Tinker_Webhook_Controller {
 		$secret  = $gateway->get_option( 'webhook_secret', '' );
 		$payload = (string) $request->get_body();
 
+		$decoded = json_decode( $payload, true );
+		if ( ! is_array( $decoded ) || 'payment' !== ( $decoded['source'] ?? '' ) ) {
+			return new WP_REST_Response(
+				array(
+					'ok'      => true,
+					'ignored' => true,
+				),
+				202
+			);
+		}
+
 		$event = $client->parse_webhook_payload( $payload );
 		if ( is_wp_error( $event ) ) {
 			return new WP_Error( 'tinker_invalid_payload', 'Invalid webhook payload.', array( 'status' => 400 ) );
