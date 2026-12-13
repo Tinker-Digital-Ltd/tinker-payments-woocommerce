@@ -166,7 +166,18 @@ class Tinker_Webhook_Controller {
 					$order->update_status( 'failed', sprintf( 'Tinker event %s: payment failed.', $type ) );
 					break;
 				case 'cancelled':
-					$order->update_status( 'cancelled', sprintf( 'Tinker event %s: payment cancelled.', $type ) );
+				case 'expired':
+					$order->update_status( 'cancelled', sprintf( 'Tinker event %s: payment %s.', $type, $status ) );
+					break;
+				case 'blocked':
+				case 'reversed':
+					$order->update_status( 'failed', sprintf( 'Tinker event %s: payment %s.', $type, $status ) );
+					break;
+				case 'refunded':
+					$order->update_status( 'refunded', sprintf( 'Tinker event %s: payment refunded.', $type ) );
+					break;
+				case 'partially_refunded':
+					$order->add_order_note( sprintf( 'Tinker event %s: payment partially refunded.', $type ) );
 					break;
 				default:
 					if ( ! $order->has_status( 'on-hold' ) ) {

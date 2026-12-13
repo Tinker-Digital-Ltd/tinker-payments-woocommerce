@@ -65,7 +65,7 @@ class WC_Gateway_Tinker extends WC_Payment_Gateway {
 		$this->method_title       = __( 'Tinker Payments', 'tinker-payments-woocommerce' );
 		$this->method_description = __( 'Accept payments through Tinker Payments.', 'tinker-payments-woocommerce' );
 		$this->has_fields         = false;
-		$this->supports           = array( 'products' );
+		$this->supports           = array( 'products', 'refunds' );
 
 		$this->init_form_fields();
 		$this->init_settings();
@@ -255,7 +255,39 @@ class WC_Gateway_Tinker extends WC_Payment_Gateway {
 	 * @return bool|WP_Error
 	 */
 	public function process_refund( $order_id, $amount = null, $reason = '' ) {
-		return new WP_Error( 'tinker_refund_not_supported', 'Refunds are not exposed by the current Tinker SDK.' );
+		$order = wc_get_order( $order_id );
+		if ( ! $order ) {
+			return new WP_Error( 'tinker_refund_invalid_order', __( 'Invalid order.', 'tinker-payments-woocommerce' ) );
+		}
+
+		$client     = $this->get_client();
+		$payment_id = (string) $order->get_meta( '_tinker_payment_id', true );
+		if ( '' === $payment_id ) {
+			$payment = $client->query_payment( (string) $order->get_meta( '_tinker_payment_reference', true ), (string) $order->get_meta( '_tinker_gateway', true ) );
+			if ( is_wp_error( $payment ) ) {
+				return $payment;
+			}
+			$payment_id = (string) $payment['id'];
+			$order->update_meta_data( '_tinker_payment_id', $payment_id );
+			$order->save();
+		}
+
+		$key    = sprintf( 'wc-refund-%d-%d-%s', $order->get_id(), count( $order->get_refunds() ), (string) $amount );
+		$refund = $client->refund_payment( $payment_id, null !== $amount ? (float) $amount : null, (string) $reason, $key );
+		if ( is_wp_error( $refund ) ) {
+			return $refund;
+		}
+
+		$order->add_order_note(
+			sprintf(
+				/* translators: 1: refund ID, 2: refund status. */
+				__( 'Tinker refund %1$s: %2$s.', 'tinker-payments-woocommerce' ),
+				$refund['id'],
+				$refund['status']
+			)
+		);
+
+		return true;
 	}
 
 	/**

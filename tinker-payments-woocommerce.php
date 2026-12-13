@@ -3,7 +3,7 @@
  * Plugin Name: Tinker Payments for WooCommerce
  * Plugin URI:  https://tinkerpayments.com/
  * Description: Accept payments via Tinker Payments in WooCommerce.
- * Version:     0.2.0
+ * Version:     0.3.0
  * Author:      Tinker
  * Author URI:  https://tinkerpayments.com/
  * License:     GPL-2.0-or-later
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'TINKER_WC_VERSION', '0.2.0' );
+define( 'TINKER_WC_VERSION', '0.3.0' );
 define( 'TINKER_WC_PLUGIN_FILE', __FILE__ );
 define( 'TINKER_WC_PLUGIN_PATH', plugin_dir_path( __FILE__ ) );
 define( 'TINKER_WC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
